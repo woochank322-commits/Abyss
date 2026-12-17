@@ -92,7 +92,7 @@ MSG_2 = (
 )
 
 MSG_3 = (
-    "─ 인증완료 ─\n"
+    "🌊─ 인증완료 ─🌊\n"
     "두가지! 설정 부탁드려요.\n\n"
     "1.    운영진이 보내준 닉 복사 해서 닉변해주세요.\n"
     "2.    프로필 본인사진으로 꼭 변경 해주세요 얼굴 아니어도 됩니다. (본인 신체부위도 가능)\n"
@@ -101,7 +101,7 @@ MSG_3 = (
 
 MSG_4 = (
     "지금 현재 인증이 어려우신 것 같습니다.!\n"
-    "관리자 (하윙, 마루, 해달, 하연, 토리) 호출 후 문의 부탁드립니다.🫶"
+    "관리자 호출 후 문의 부탁드립니다.🫶"
 )
 
 MANUAL_REPLIES = {
@@ -112,11 +112,12 @@ MANUAL_REPLIES = {
 }
 
 GENDER_EMOJI_MAP = {
-    "남": "🐧",
-    "여": "🦭",
+    "남": "🐲",
+    "여": "🍥",
 }
 
-SUPERSCRIPT_MAP = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
+# 본문 크기를 유지하는 수학 굵은 숫자(Mathematical Bold Digits: U+1D7CE ~ U+1D7D7)
+BOLD_DIGIT_MAP = str.maketrans("0123456789", "𝟎𝟏𝟐𝟑𝟒𝟓𝟔𝟕𝟖⁹")
 
 
 def load_profiles() -> dict:
@@ -215,8 +216,8 @@ def clear_user_profile(storage_key: str | None):
             save_profiles(user_profiles)
 
 
-def to_superscript(text: str) -> str:
-    return text.translate(SUPERSCRIPT_MAP)
+def to_bold_digits(text: str) -> str:
+    return text.translate(BOLD_DIGIT_MAP)
 
 
 def is_valid_hangul_two_chars(nickname: str) -> bool:
@@ -234,7 +235,7 @@ def normalize_year2(raw_year: str) -> str | None:
 
 def build_nickname(nickname: str, gender: str, year2: str) -> str:
     emoji = GENDER_EMOJI_MAP[gender]
-    return f"{nickname}{emoji}{to_superscript(year2)}"
+    return f"{nickname}{emoji}{to_bold_digits(year2)}"
 
 
 def _extract_field_value(line: str) -> str:
@@ -263,7 +264,7 @@ def _extract_two_char_hangul_nickname(raw_nick: str) -> str | None:
 
 
 def _parse_year_and_gender(info_val: str) -> tuple[str | None, str | None]:
-    """'08 인천 남', '08/인천/남', '2007 / 서울 / 여' 등에서 2자리 년생과 성별 추출"""
+    """'07 서울 여', '10/경기/남', '2007 / 서울 / 여' 등에서 2자리 년생과 성별 추출"""
     tokens = [t.strip() for t in re.split(r"[/,|\s]+", info_val) if t.strip()]
     year2 = None
     gender = None
@@ -298,7 +299,7 @@ def parse_step1_form(text: str) -> dict | None:
     """
     1단계 간단소개 양식 파싱:
     1) 라벨 포함 형식 ('• 년생 / 지역 / 성별 : ...', '• 사용할 닉네임 : ...')
-    2) 라벨을 모두 지우고 값만 보낸 형식 (예: 08 인천 남 / 인천 / 있음 / 하연 / 디그레이더)
+    2) 라벨을 모두 지우고 값만 보낸 형식 (예: 07 서울 여 / 서울 / 없음 / - / 성향)
     """
     lines = [
         re.sub(r"^[•·\-*\s]+", "", line).strip()
@@ -315,7 +316,6 @@ def parse_step1_form(text: str) -> dict | None:
     if len(content_lines) < 2:
         return None
 
-    # 케이스 1: 라벨이 포함된 양식
     info_line = next((l for l in content_lines if ("년생" in l or "성별" in l or "지역" in l)), None)
     nick_line = next((l for l in content_lines if "닉네임" in l and "초대자" not in l), None)
 
@@ -332,7 +332,6 @@ def parse_step1_form(text: str) -> dict | None:
                     "nickname": nickname,
                 }
 
-    # 케이스 2: 라벨 없이 답변 값만 4~6줄로 보낸 양식
     if 4 <= len(content_lines) <= 6:
         year2, gender = _parse_year_and_gender(content_lines[0])
         nickname = _extract_two_char_hangul_nickname(content_lines[1])
