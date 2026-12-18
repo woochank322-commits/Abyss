@@ -87,7 +87,7 @@ MSG_2 = (
 
 MSG_3 = (
     "인증완료🔥\n\n"
-    "닉변,프본 변경후 관리자 (덕팔, 호두, 공주, 레오, 다혜)를 태그해주세요!\n\n"
+    "닉변,프본 변경후 관리자를 태그해주세요!\n\n"
     "🌸 모든 절차를 완료하신 후 방으로 초대 됩니다!\n\n"
     "좋은 인연과 즐거운 추억 만들어 가요.\n"
     "즐거운 방 활동 되세요! 🙇‍♂️🔥"
@@ -95,7 +95,7 @@ MSG_3 = (
 
 MSG_4 = (
     "지금 현재 인증이 어려우신 것 같습니다.!\n"
-    "관리자 (덕팔, 호두, 공주, 레오, 다혜) 호출 후 문의 부탁드립니다.🫶"
+    "관리자 호출 후 문의 부탁드립니다.🫶"
 )
 
 MANUAL_REPLIES = {
@@ -535,13 +535,9 @@ def handle_message(event):
     parsed = parse_step1_form(user_text)
     if parsed:
         set_user_profile(user_id, chat_id, parsed)
-        preview_nick = build_nickname(parsed["nickname"], parsed["gender"], parsed["year2"])
         reply_messages(
             event.reply_token,
-            [
-                MSG_2,
-                preview_nick,
-            ],
+            [MSG_2],
         )
         return
 
