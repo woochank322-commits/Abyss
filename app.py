@@ -79,6 +79,9 @@ MSG_1 = (
 
 MSG_2 = (
     "인증2\n\n"
+    "나이인증\n"
+    "•토스나 민증(학생증)으로 나이인증을 해주세요!\n"
+    "•생년월일을 제외한 개인정보는 가려주세요\n\n"
     "성별인증\n"
     "•음성메세지나 음성통화에서 목소리를 밝혀주세요!\n"
     "•멘트 예시: 덕팔님 안녕하세요 오늘 날짜는 (오늘날짜)입니다\n\n"
@@ -215,21 +218,25 @@ def is_valid_hangul_two_chars(nickname: str) -> bool:
 
 def normalize_year2(raw_year: str) -> str | None:
     """
-    4자리 연도(2005), 2자리 년생(05), 또는 나이(22살, 22세 등)를 2자리 년생 문자열로 정규화
+    4자리 연도(2010), 2자리 년생(07년생/10년생), 또는 나이(17, 17살, 22세 등)를 2자리 년생으로 정규화
     """
-    digits = re.sub(r"[^\d]", "", raw_year)
+    raw_clean = (raw_year or "").strip()
+    digits = re.sub(r"[^\d]", "", raw_clean)
     if not digits:
         return None
+
     if len(digits) == 4 and (digits.startswith("19") or digits.startswith("20")):
         return digits[-2:]
-    if len(digits) == 2:
-        if "살" in raw_year or "세" in raw_year:
-            birth_year = datetime.now(KST).year - int(digits) + 1
-            return str(birth_year)[-2:]
-        return digits
-    if len(digits) == 1 and ("살" in raw_year or "세" in raw_year):
-        birth_year = datetime.now(KST).year - int(digits) + 1
+
+    if len(digits) in (1, 2):
+        val = int(digits)
+        # "년생"이 명시된 2자리 숫자는 년생 그대로 반환
+        if len(digits) == 2 and "년생" in raw_clean and "살" not in raw_clean and "세" not in raw_clean:
+            return digits
+        # 그 외 1~2자리 숫자(예: '17', '17살', '22세')는 현재 연도 기준 한국 나이로 출생년도 계산
+        birth_year = datetime.now(KST).year - val + 1
         return str(birth_year)[-2:]
+
     return None
 
 
