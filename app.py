@@ -399,7 +399,8 @@ def extract_spoken_month_day(text: str) -> list[tuple[int, int]]:
     if not compact:
         return []
 
-    num_pat = r"(?:\d{1,2}|(?:이십|삼십|십)[일-구]?|[일-구]|유|시)"
+    one_pat = r"(?:일|이|삼|사|오|육|칠|팔|구)"
+    num_pat = rf"(?:\d{{1,2}}|(?:이십|삼십|십){one_pat}?|{one_pat}|유|시)"
     months = re.findall(rf"({num_pat})월", compact)
     days = re.findall(rf"({num_pat})일", compact)
 
@@ -542,7 +543,7 @@ def handle_message(event):
             event.reply_token,
             [
                 MSG_2,
-                f"✅ 간단소개 확인 완료 (예정 닉네임: {preview_nick})",
+                preview_nick,
             ],
         )
         return
