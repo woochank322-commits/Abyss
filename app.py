@@ -214,6 +214,9 @@ def is_valid_hangul_two_chars(nickname: str) -> bool:
 
 
 def normalize_year2(raw_year: str) -> str | None:
+    """
+    4자리 연도(2005), 2자리 년생(05), 또는 나이(22살, 22세 등)를 2자리 년생 문자열로 정규화
+    """
     digits = re.sub(r"[^\d]", "", raw_year)
     if not digits:
         return None
