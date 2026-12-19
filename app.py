@@ -218,23 +218,40 @@ def is_valid_hangul_two_chars(nickname: str) -> bool:
 
 def normalize_year2(raw_year: str) -> str | None:
     """
-    4자리 연도(2010), 2자리 년생(07년생/10년생), 또는 나이(17, 17살, 22세 등)를 2자리 년생으로 정규화
+    4자리 연도(2005, 2010) -> 뒤 2자리('05', '10')
+    '살'/'세' 포함 -> 무조건 한국 나이로 계산
+    00~12 (또는 '년생' 명시) -> 그대로 년생('00'~'12')
+    그 외 숫자(13~99 등) -> 한국 나이로 계산해 2자리 년생 변환 (예: 17 -> 10, 22 -> 05)
     """
     raw_clean = (raw_year or "").strip()
     digits = re.sub(r"[^\d]", "", raw_clean)
     if not digits:
         return None
 
+    cur_year = datetime.now(KST).year
+
+    # 4자리 연도 (예: 2005, 2010)
     if len(digits) == 4 and (digits.startswith("19") or digits.startswith("20")):
         return digits[-2:]
 
     if len(digits) in (1, 2):
         val = int(digits)
-        # "년생"이 명시된 2자리 숫자는 년생 그대로 반환
-        if len(digits) == 2 and "년생" in raw_clean and "살" not in raw_clean and "세" not in raw_clean:
+
+        # 1) '살' 또는 '세'가 붙었으면 무조건 나이로 계산
+        if "살" in raw_clean or "세" in raw_clean:
+            birth_year = cur_year - val + 1
+            return str(birth_year)[-2:]
+
+        # 2) '년생'이 명시된 2자리 숫자는 그대로 반환
+        if len(digits) == 2 and "년생" in raw_clean:
             return digits
-        # 그 외 1~2자리 숫자(예: '17', '17살', '22세')는 현재 연도 기준 한국 나이로 출생년도 계산
-        birth_year = datetime.now(KST).year - val + 1
+
+        # 3) 00~12 (정수 0~12)는 년생으로 그대로 유지 (단, 한 자리 숫자는 앞에 0 채움)
+        if 0 <= val <= 12:
+            return f"{val:02d}"
+
+        # 4) 00~12가 아닌 나머지 숫자(예: 15, 17, 22, 27 등)는 나이로 간주해 년생으로 변환
+        birth_year = cur_year - val + 1
         return str(birth_year)[-2:]
 
     return None
